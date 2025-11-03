@@ -1,0 +1,160 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.io.*;
+import java.util.*;
+
+public class LanguageLearningFlashcards extends JFrame {
+    private java.util.List<Flashcard> cards = new ArrayList<>();
+    private String filename = "flashcards.txt";
+
+    // Inner class for Flashcard
+    static class Flashcard {
+        private String front;
+        private String back;
+        public Flashcard(String front, String back) {
+            this.front = front;
+            this.back = back;
+        }
+        public String getFront() { return front; }
+        public String getBack() { return back; }
+        @Override
+        public String toString() { return front + " - " + back; }
+    }
+
+    public LanguageLearningFlashcards() {
+        setTitle("Language Learning Flashcards");
+        setSize(500, 400);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(10, 10));
+
+        JLabel title = new JLabel("Language Learning Flashcards", SwingConstants.CENTER);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        title.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
+        add(title, BorderLayout.NORTH);
+
+        JPanel btnPanel = new JPanel(new GridLayout(4, 1, 10, 10));
+        JButton addBtn = new JButton("Add Flashcard");
+        JButton viewBtn = new JButton("View Flashcards");
+        JButton quizBtn = new JButton("Start Quiz");
+        JButton exitBtn = new JButton("Save & Exit");
+
+        Font f = new Font("Segoe UI", Font.PLAIN, 16);
+        addBtn.setFont(f); 
+        viewBtn.setFont(f); 
+        quizBtn.setFont(f); 
+        exitBtn.setFont(f);
+
+        btnPanel.setBorder(BorderFactory.createEmptyBorder(20, 100, 20, 100));
+        btnPanel.add(addBtn);
+        btnPanel.add(viewBtn);
+        btnPanel.add(quizBtn);
+        btnPanel.add(exitBtn);
+        add(btnPanel, BorderLayout.CENTER);
+
+        // Event handlers
+        addBtn.addActionListener(e -> addFlashcard());
+        viewBtn.addActionListener(e -> viewFlashcards());
+        quizBtn.addActionListener(e -> startQuiz());
+        exitBtn.addActionListener(e -> {
+            try {
+                saveToFile();
+                JOptionPane.showMessageDialog(this, "Flashcards saved successfully!");
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this, "Error saving: " + ex.getMessage());
+            }
+            System.exit(0);
+        });
+
+        // Load previous flashcards
+        try {
+            loadFromFile();
+        } catch (IOException ignored) {}
+    }
+
+    // Add new flashcard
+    private void addFlashcard() {
+        JTextField wordField = new JTextField();
+        JTextField meaningField = new JTextField();
+        Object[] message = {
+            "Word:", wordField,
+            "Meaning:", meaningField
+        };
+
+        int option = JOptionPane.showConfirmDialog(this, message, "Add Flashcard", JOptionPane.OK_CANCEL_OPTION);
+        if (option == JOptionPane.OK_OPTION) {
+            String front = wordField.getText().trim();
+            String back = meaningField.getText().trim();
+            if (!front.isEmpty() && !back.isEmpty()) {
+                cards.add(new Flashcard(front, back));
+                JOptionPane.showMessageDialog(this, "Flashcard added!");
+            } else {
+                JOptionPane.showMessageDialog(this, "Both fields are required!");
+            }
+        }
+    }
+
+    // View all flashcards
+    private void viewFlashcards() {
+        if (cards.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No flashcards yet!");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Flashcard f : cards) sb.append(f).append("\n");
+        JTextArea area = new JTextArea(sb.toString());
+        area.setEditable(false);
+        area.setFont(new Font("Monospaced", Font.PLAIN, 14));
+        JOptionPane.showMessageDialog(this, new JScrollPane(area), "All Flashcards", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    // Quiz mode
+    private void startQuiz() {
+        if (cards.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No flashcards available for quiz!");
+            return;
+        }
+        Collections.shuffle(cards);
+        int score = 0;
+        for (Flashcard f : cards) {
+            String ans = JOptionPane.showInputDialog(this, "Meaning of: " + f.getFront());
+            if (ans == null) break;
+            if (ans.equalsIgnoreCase(f.getBack())) {
+                JOptionPane.showMessageDialog(this, "Correct!");
+                score++;
+            } else {
+                JOptionPane.showMessageDialog(this, "Wrong! Correct answer: " + f.getBack());
+            }
+        }
+        JOptionPane.showMessageDialog(this, "Quiz completed!\nScore: " + score + "/" + cards.size());
+    }
+
+    // Save to file
+    private void saveToFile() throws IOException {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(filename))) {
+            for (Flashcard f : cards) {
+                bw.write(f.getFront() + "," + f.getBack());
+                bw.newLine();
+            }
+        }
+    }
+
+    // Load from file
+    private void loadFromFile() throws IOException {
+        File file = new File(filename);
+        if (!file.exists()) return;
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] parts = line.split(",");
+                if (parts.length == 2)
+                    cards.add(new Flashcard(parts[0], parts[1]));
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new LanguageLearningFlashcards().setVisible(true));
+    }
+}
